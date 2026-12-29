@@ -4,6 +4,7 @@ Die Startseite <https://sortelba.github.io/sortys-spiele/> zeigt alle Spiele als
 
 - `index.html`: die Übersicht, Symbole liegen in `bilder/`
 - `asphalt-flucht/`: Asphalt Flucht
+- `scooter-alarm/`: Scooter Alarm, Minesweeper mit Scootern. Eine einzige Datei, Bestzeiten bleiben auf dem Gerät.
 - `the-last-camp/`: The Last Camp als fertiger Build. Nicht hier ändern, der Quelltext liegt im Ordner „The Last Camp“.
 
 The Last Camp aktualisieren: im Ordner „The Last Camp“ `npm run build` ausführen, dann den Inhalt von `the-last-camp/` hier durch den Inhalt von `dist/` ersetzen, committen und pushen.

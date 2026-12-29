@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Scooter Alarm</title>
+<meta name="description" content="Räum den Skatepark, ohne einen Scooter zu erwischen. Kostenlos, ohne Anmeldung.">
+<link rel="icon" href="../bilder/scooter-alarm.svg" type="image/svg+xml">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100dvh; background: #000; color: #fff; font: 900 15px/1.45 "Arial Black", "Archivo Black", "Helvetica Neue", Arial, sans-serif; }
+.wrap { width: min(100% - 24px, 1000px); margin-inline: auto; padding-block: 14px max(20px, env(safe-area-inset-bottom)); }
+a { color: #fff; } a:hover { color: #f0ff00; }
+h1 { margin: 6px 0 2px; font-size: clamp(28px, 7vw, 48px); line-height: 1.05; text-transform: uppercase; } h1 em { font-style: normal; color: #f0ff00; }
+p { margin: 0; }
+button { font: inherit; cursor: pointer; } :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.stufen, .leiste { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
+.knopf { min-height: 44px; padding: 6px 14px; border: 2px solid #fff; background: #000; color: #fff; }
+.knopf:hover { border-color: #f0ff00; } .knopf[aria-pressed=true], .knopf.los { background: #f0ff00; border-color: #f0ff00; color: #000; }
+.zahl { font-variant-numeric: tabular-nums; margin-right: 10px; display: inline-flex; align-items: center; gap: 7px; } .zahl svg { width: 28px; height: 28px; }
+#art { margin-left: auto; }
+#feld { --s: 30px; display: grid; grid-template-columns: repeat(var(--sp), var(--s)); gap: 3px; width: max-content; margin: 14px auto 0; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#feld button { width: var(--s); height: var(--s); padding: 0; border: 0; display: grid; place-items: center; background: #f0ff00; color: #000; font-size: calc(var(--s) * .54); line-height: 1; border-radius: 3px; }
+#feld button:hover { background: #fff; } #feld svg { width: 84%; height: 84%; pointer-events: none; }
+#feld .auf { background: #1c1c1c; color: #fff; cursor: default; } #feld .auf:hover { background: #1c1c1c; } #feld .n2 { color: #f0ff00; } #feld .n3 { color: #ff9a78; } #feld .n4 { color: #ff6a3d; }
+#feld .scooter { background: #fff; color: #000; } #feld .treffer { background: #c42c00; color: #fff; animation: rums .35s; } #feld .falsch { background: #777; }
+@keyframes rums { 30% { transform: scale(1.5) rotate(-14deg); } 65% { transform: scale(.92) rotate(9deg); } }
+#sagt { min-height: 3em; margin-top: 14px; text-align: center; } #sagt strong { color: #f0ff00; text-transform: uppercase; font-size: 22px; line-height: 1.2; display: block; }
+details { margin-top: 10px; border-top: 2px solid #333; padding-top: 12px; } summary { cursor: pointer; } details li { margin-top: 5px; font-size: 14px; } details ul { padding-left: 20px; margin: 6px 0 0; }
+@media (prefers-reduced-motion: reduce) { #feld .treffer { animation: none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="roller" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M17.500 5h7M21 5l3.200 18.500M24 22.500 20.500 24H9l-3-1.500" stroke-width="2.800"/><circle cx="6.500" cy="26" r="2.500" stroke-width="2.400"/><circle cx="25" cy="26" r="2.500" stroke-width="2.400"/></g></symbol>
+  <symbol id="huetchen" viewBox="0 0 32 32"><path d="M14 4h4l7 21H7z" fill="#c42c00"/><path d="m11.700 11 -1.900 5.600h12.400L20.300 11z" fill="#fff"/><path d="M4 24.500h24V28H4z" fill="#000"/></symbol>
+</svg>
+<div class="wrap">
+  <a href="../">← Alle Spiele</a>
+  <h1>Scooter <em>Alarm</em></h1>
+  <p>Mach den Skatepark frei, ohne einen Scooter zu erwischen.</p>
+  <div class="stufen" role="group" aria-label="Schwierigkeit" id="stufen"></div>
+  <div class="leiste">
+    <span class="zahl"><svg aria-hidden="true"><use href="#roller"/></svg><span id="rest" aria-label="Scooter übrig"></span></span>
+    <span class="zahl"><span id="zeit" aria-label="Zeit"></span></span>
+    <span class="zahl" id="best"></span>
+    <button type="button" class="knopf" id="art" aria-pressed="false">Hütchen setzen</button>
+    <button type="button" class="knopf" id="neu">Neu</button>
+  </div>
+  <div id="feld" role="group" aria-label="Skatepark"></div>
+  <div id="sagt" role="status"></div>
+  <details><summary>So geht's</summary><ul>
+    <li>Tippe ein Feld an, um es aufzudecken. Das erste Feld ist immer sicher.</li>
+    <li>Die Zahl zeigt, wie viele Scooter direkt daneben stehen, auch schräg.</li>
+    <li>Wo du einen Scooter vermutest, stellst du ein Hütchen auf: Feld lange drücken, rechte Maustaste oder „Hütchen setzen“ einschalten.</li>
+    <li>Stehen um eine Zahl genug Hütchen, deckt ein Tipp auf die Zahl die restlichen Felder auf.</li>
+    <li>Mit der Tastatur: Pfeiltasten bewegen, Enter deckt auf, H setzt ein Hütchen.</li>
+  </ul></details>
+</div>
+<script>
+const STUFEN = { leicht: ['Leicht', 8, 10, 10], mittel: ['Mittel', 10, 14, 22], schwer: ['Schwer', 11, 19, 40] }; // Name, kurze Seite, lange Seite, Scooter
+const $ = (id) => document.getElementById(id), feld = $('feld');
+const lies = (k) => { try { return localStorage.getItem('scooter-alarm-' + k); } catch { return null; } }, merke = (k, v) => { try { localStorage.setItem('scooter-alarm-' + k, v); } catch { /* privater Modus */ } };
+let stufe = STUFEN[lies('stufe')] ? lies('stufe') : 'leicht', sp, ze, scooter, offen, huetchen, knoepfe, lage, start, sekunden, uhr, setzen = false;
+
+const nachbarn = (i) => { const x = i % sp, y = Math.floor(i / sp), r = []; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) if ((a || b) && x + a >= 0 && x + a < sp && y + b >= 0 && y + b < ze) r.push(i + a + b * sp); return r; };
+const zahl = (i) => nachbarn(i).filter((n) => scooter.has(n)).length;
+const zeitText = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const bild = (n) => `<svg aria-hidden="true"><use href="#${n}"/></svg>`;
+
+function groesse() {
+  const hoch = innerHeight - 250, breit = document.querySelector('.wrap').clientWidth;
+  // Erst nach der Breite, dann nach der Höhe. Kleiner als 28 lässt sich schlecht treffen, dann wird lieber gescrollt
+  const s = Math.min((breit - (sp - 1) * 3) / sp, Math.max(28, (hoch - (ze - 1) * 3) / ze), 56);
+  feld.style.setProperty('--s', `${Math.floor(s)}px`);
+}
+function neu() {
+  clearInterval(uhr); lage = 'bereit'; sekunden = 0; scooter = new Set(); offen = new Set(); huetchen = new Set();
+  const [, kurz, lang] = STUFEN[stufe]; [sp, ze] = innerWidth > innerHeight ? [lang, kurz] : [kurz, lang];
+  feld.style.setProperty('--sp', sp);
+  knoepfe = Array.from({ length: sp * ze }, (_, i) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.i = i; b.tabIndex = i ? -1 : 0; return b; });
+  feld.replaceChildren(...knoepfe); $('sagt').textContent = ''; groesse(); knoepfe.forEach((_, i) => male(i)); leiste();
+}
+function male(i) {
+  const b = knoepfe[i], wo = `Reihe ${Math.floor(i / sp) + 1}, Feld ${i % sp + 1}: `, aus = lage === 'verloren' || lage === 'gewonnen';
+  let k = '', t = '', s = 'verdeckt';
+  if (offen.has(i) && scooter.has(i)) { k = 'treffer'; t = bild('roller'); s = 'Scooter erwischt'; }
+  else if (offen.has(i)) { const n = zahl(i); k = `auf n${Math.min(n, 4)}`; t = n || ''; s = n ? `${n} Scooter daneben` : 'frei'; }
+  else if (huetchen.has(i)) { k = aus && !scooter.has(i) ? 'falsch' : ''; t = bild('huetchen'); s = k ? 'Hütchen, hier war kein Scooter' : 'Hütchen'; }
+  else if (aus && scooter.has(i)) { k = 'scooter'; t = bild('roller'); s = 'Scooter'; }
+  b.className = k; b.innerHTML = t; b.setAttribute('aria-label', wo + s);
+}
+function leiste() {
+  $('rest').textContent = STUFEN[stufe][3] - huetchen.size; $('zeit').textContent = zeitText(sekunden);
+  const b = Number(lies(`best-${stufe}`)); $('best').textContent = b ? `Bestzeit ${zeitText(b)}` : '';
+  for (const k of $('stufen').children) k.setAttribute('aria-pressed', k.dataset.stufe === stufe);
+}
+/** Scooter erst nach dem ersten Tipp verteilen, damit dort und drumherum keiner steht */
+function verteile(i) {
+  const frei = new Set([i, ...nachbarn(i)]), plaetze = knoepfe.map((_, n) => n).filter((n) => !frei.has(n));
+  for (let n = 0; n < STUFEN[stufe][3]; n++) scooter.add(plaetze.splice(Math.floor(Math.random() * plaetze.length), 1)[0]);
+  lage = 'laeuft'; start = Date.now(); uhr = setInterval(() => { sekunden = Math.floor((Date.now() - start) / 1000); $('zeit').textContent = zeitText(sekunden); }, 250);
+}
+function decke(erste) {
+  if (lage === 'verloren' || lage === 'gewonnen') return;
+  if (lage === 'bereit') { if (huetchen.has(erste)) return; verteile(erste); }
+  let los = [erste];
+  if (offen.has(erste)) { const n = nachbarn(erste); if (!zahl(erste) || n.filter((x) => huetchen.has(x)).length !== zahl(erste)) return; los = n; }
+  los = los.filter((x) => !offen.has(x) && !huetchen.has(x)); if (!los.length) return;
+  const neuOffen = [];
+  while (los.length) { const x = los.pop(); if (offen.has(x) || huetchen.has(x)) continue; offen.add(x); neuOffen.push(x); if (!scooter.has(x) && !zahl(x)) los.push(...nachbarn(x)); }
+  if (neuOffen.some((x) => scooter.has(x))) return ende('verloren');
+  if (offen.size === sp * ze - scooter.size) return ende('gewonnen');
+  neuOffen.forEach(male);
+}
+function huetchenAn(i) {
+  if (offen.has(i) || lage === 'verloren' || lage === 'gewonnen') return;
+  huetchen.has(i) ? huetchen.delete(i) : huetchen.add(i); male(i); leiste();
+}
+function ende(wie) {
+  lage = wie; clearInterval(uhr); sekunden = Math.max(1, Math.floor((Date.now() - start) / 1000));
+  let text = 'Ein Scooter steht im Weg. Versuch es gleich noch mal.';
+  if (wie === 'gewonnen') {
+    scooter.forEach((x) => huetchen.add(x));
+    const alt = Number(lies(`best-${stufe}`)), rekord = !alt || sekunden < alt; if (rekord) merke(`best-${stufe}`, sekunden);
+    text = `Alle Scooter gefunden in ${zeitText(sekunden)}.${rekord ? ' Neue Bestzeit!' : ''}`;
+  }
+  knoepfe.forEach((_, i) => male(i)); leiste();
+  const s = document.createElement('strong'), w = document.createElement('button'); s.textContent = wie === 'gewonnen' ? 'Park ist frei!' : 'Scooter Alarm!';
+  w.type = 'button'; w.className = 'knopf los'; w.textContent = 'Nochmal'; w.style.marginTop = '10px'; w.onclick = neu;
+  const p = document.createElement('p'); p.textContent = text; $('sagt').replaceChildren(s, p, w); setTimeout(() => $('sagt').scrollIntoView({ block: 'nearest' }), wie === 'verloren' ? 900 : 200);
+}
+
+// Lange drücken setzt ein Hütchen. Manche Handys melden dann zusätzlich ein Kontextmenü oder einen Klick, die zählen nicht noch einmal
+let warte = 0, lang = 0, ab = null;
+const stelle = (e) => { const b = e.target.closest?.('#feld button'); return b ? Number(b.dataset.i) : -1; };
+feld.addEventListener('pointerdown', (e) => { const i = stelle(e); lang = 0; if (i < 0 || e.pointerType === 'mouse') return; ab = [e.clientX, e.clientY]; clearTimeout(warte); warte = setTimeout(() => { lang = Date.now(); huetchenAn(i); navigator.vibrate?.(25); }, 350); });
+feld.addEventListener('pointermove', (e) => { if (ab && Math.hypot(e.clientX - ab[0], e.clientY - ab[1]) > 10) clearTimeout(warte); });
+for (const t of ['pointerup', 'pointercancel', 'pointerleave']) feld.addEventListener(t, () => { clearTimeout(warte); ab = null; });
+feld.addEventListener('contextmenu', (e) => { e.preventDefault(); const i = stelle(e); if (i >= 0 && !lang && !ab) huetchenAn(i); });
+feld.addEventListener('click', (e) => { const i = stelle(e); if (i < 0) return; if (lang) { lang = 0; return; } zeiger(i); setzen && !offen.has(i) ? huetchenAn(i) : decke(i); });
+function zeiger(i) { knoepfe.forEach((b, n) => { b.tabIndex = n === i ? 0 : -1; }); knoepfe[i].focus({ preventScroll: true }); }
+feld.addEventListener('keydown', (e) => {
+  const i = stelle(e), x = i % sp, z = { ArrowLeft: x ? i - 1 : i, ArrowRight: x < sp - 1 ? i + 1 : i, ArrowUp: i - sp, ArrowDown: i + sp }[e.key];
+  if (z !== undefined) { e.preventDefault(); if (knoepfe[z]) { zeiger(z); knoepfe[z].scrollIntoView({ block: 'nearest' }); } } else if (e.key.toLowerCase() === 'h') huetchenAn(i);
+});
+for (const [k, [name]] of Object.entries(STUFEN)) { const b = document.createElement('button'); b.type = 'button'; b.className = 'knopf'; b.dataset.stufe = k; b.textContent = name; b.onclick = () => { stufe = k; merke('stufe', k); neu(); }; $('stufen').append(b); }
+$('neu').onclick = neu;
+$('art').onclick = () => { setzen = !setzen; $('art').setAttribute('aria-pressed', setzen); };
+addEventListener('resize', () => { if (lage === 'bereit' && !huetchen.size && (innerWidth > innerHeight) !== (sp > ze)) neu(); else groesse(); });
+neu();
+</script>
+</body>
+</html>

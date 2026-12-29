@@ -44,7 +44,7 @@ body {
   position: absolute;
   top: calc(env(safe-area-inset-top, 0px) + 12px);
   right: calc(env(safe-area-inset-right, 0px) + 12px);
-  display: flex; gap: 8px;
+  display: flex; gap: 8px; z-index: 2;
 }
 .icon-btn {
   width: 42px; height: 42px; border-radius: 14px;
@@ -81,7 +81,7 @@ h2 { font-size: clamp(32px, 9vw, 46px); color: var(--bolt); -webkit-text-stroke:
 .lead { margin: 0; line-height: 1.5; color: var(--ink); max-width: 60ch; }
 .controls { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: 14px; }
 .controls dt { color: var(--muted); }
-.controls dd { margin: 0; font-weight: 700; }
+.controls dd { margin: 0; font-weight: 700; line-height: 1.7; }
 kbd {
   font: 700 12px/1 var(--f-body);
   border: 1px solid rgba(255, 243, 226, .35); border-bottom-width: 3px;
@@ -110,7 +110,7 @@ summary { cursor: pointer; font-weight: 700; color: var(--muted); }
 .btn.ghost { background: linear-gradient(180deg, #7c6be0, #5a48c0); color: var(--ink); box-shadow: 0 6px 0 #1b1230, inset 0 2px 0 rgba(255, 255, 255, .25); }
 .best { color: var(--muted); font-size: 14px; }
 .best strong { color: var(--ink); font-variant-numeric: tabular-nums; }
-.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .stat { background: rgba(20, 10, 50, .45); border: 2px solid rgba(255, 255, 255, .12); border-radius: 16px; padding: 12px 10px; }
 .stat small { display: block; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .stat strong { display: block; font: 400 22px/1.1 var(--f-display); font-variant-numeric: tabular-nums; margin-top: 4px; }
@@ -145,7 +145,9 @@ summary { cursor: pointer; font-weight: 700; color: var(--muted); }
 .board li .sc small { font: 700 11px/1 var(--f-body); color: var(--muted); margin-left: 6px; }
 .board li.me { background: rgba(255, 210, 63, .18); border-color: var(--bolt); }
 .board .empty { margin: 0; color: var(--muted); font-size: 14px; }
+@media (max-width: 620px) { .screen { padding-top: calc(env(safe-area-inset-top, 0px) + 68px); } }
 @media (max-width: 420px) {
+  .name-row .btn { flex: 1 1 100%; }
   .card { padding: 20px 16px 18px; gap: 14px; }
   .legend { grid-template-columns: 1fr; }
 }
@@ -166,13 +168,22 @@ summary { cursor: pointer; font-weight: 700; color: var(--muted); }
     <div class="card">
       <p class="eyebrow">Endlos-Skate-Runner</p>
       <h1>Asphalt<br>Flucht</h1>
-      <p class="lead">Ein Polizist mit Schlagstock ist dir auf den Fersen. Weich aus, spring, grinde Geländer und sammle Schrauben. Bei voller Ladung zündest du den Turbo. Je weiter du kommst, desto mehr verändert sich die Stadt, und ab 1000 m wird es immer schneller.</p>
+      <p class="lead">Ein Polizist mit Schlagstock ist dir auf den Fersen. Weich aus, sammle Schrauben für den Turbo und reihe Tricks zu Combos aneinander.</p>
+      <form class="name-form" id="startForm" novalidate>
+        <label for="playerName">Dein Name</label>
+        <div class="name-row">
+          <input id="playerName" name="playerName" type="text" maxlength="16" autocomplete="nickname" placeholder="z. B. Lena" spellcheck="false">
+          <button class="btn" id="startBtn" type="submit">Losfahren</button>
+        </div>
+        <p class="name-hint" id="nameHint" hidden>Gib zuerst einen Namen ein, damit dein Highscore in der Bestenliste steht.</p>
+      </form>
       <dl class="controls">
         <dt>Spur wechseln</dt><dd><kbd>←</kbd> <kbd>→</kbd> oder wischen</dd>
         <dt>Springen</dt><dd><kbd>↑</kbd> <kbd>Leertaste</kbd> oder hoch wischen</dd>
         <dt>Kickflip</dt><dd>In der Luft <kbd>→</kbd> (Heelflip <kbd>←</kbd>)</dd>
         <dt>Ducken</dt><dd><kbd>↓</kbd> oder runter wischen</dd>
         <dt>Turbo (5 s)</dt><dd>Doppelklick, Doppeltipp oder <kbd>B</kbd></dd>
+        <dt>Combo</dt><dd>Flips, Grinds und knappes Ausweichen schnell nacheinander</dd>
       </dl>
       <details>
         <summary>Hindernisse und Power-ups</summary>
@@ -187,6 +198,7 @@ summary { cursor: pointer; font-weight: 700; color: var(--muted); }
           <div><span class="tag t-death">Sturz</span><b>Autos</b><span>Kommen dir entgegen. Spur wechseln!</span></div>
           <div><span class="tag t-death">Sturz</span><b>Radfahrer</b><span>Fahren vor dir her, du holst sie ein.</span></div>
           <div><span class="tag t-slow">Bremst</span><b>Scooter</b><span>Schubsen dich in die Nachbarspur.</span></div>
+          <div><span class="tag t-up">Punkte</span><b>Knapp vorbei</b><span>Erst im letzten Moment die Spur wechseln.</span></div>
           <div><span class="tag t-up">Tempo</span><b>Speed-Streifen</b><span>2 s viel schneller, danach bleiben +15 % Tempo.</span></div>
           <div><span class="tag t-death">Sturz</span><b>Ebenen</b><span>Runter geht es von allein. Zur nächsten Kante hoch musst du springen.</span></div>
           <div><span class="tag t-death">Aus</span><b>Schlagstock</b><span>3 Treffer hintereinander. Abhängen setzt zurück.</span></div>
@@ -196,14 +208,6 @@ summary { cursor: pointer; font-weight: 700; color: var(--muted); }
           <div><span class="tag t-up">Power-up</span><b>Sprungfedern</b><span>Höhere Sprünge für 10 s.</span></div>
         </div>
       </details>
-      <form class="name-form" id="startForm" novalidate>
-        <label for="playerName">Dein Name</label>
-        <div class="name-row">
-          <input id="playerName" name="playerName" type="text" maxlength="16" autocomplete="nickname" placeholder="z. B. Lena" spellcheck="false">
-          <button class="btn" id="startBtn" type="submit">Losfahren</button>
-        </div>
-        <p class="name-hint" id="nameHint" hidden>Gib zuerst einen Namen ein, damit dein Highscore in der Bestenliste steht.</p>
-      </form>
       <div class="board">
         <h3>Bestenliste <small id="boardMenuLabel">auf diesem Gerät</small></h3>
         <ol id="boardMenu"></ol>
@@ -219,6 +223,7 @@ summary { cursor: pointer; font-weight: 700; color: var(--muted); }
       <p class="lead">Der Polizist wartet auch.</p>
       <div class="row">
         <button class="btn" id="resumeBtn" type="button">Weiter</button>
+        <button class="btn ghost" id="musicBtn" type="button">Musik: an</button>
         <button class="btn ghost" id="quitBtn" type="button">Menü</button>
       </div>
     </div>
@@ -232,6 +237,7 @@ summary { cursor: pointer; font-weight: 700; color: var(--muted); }
         <div class="stat"><small>Punkte</small><strong id="sScore">0</strong></div>
         <div class="stat"><small>Strecke</small><strong id="sDist">0 m</strong></div>
         <div class="stat"><small>Schrauben</small><strong id="sScrews">0</strong></div>
+        <div class="stat"><small>Beste Combo</small><strong id="sCombo">–</strong></div>
       </div>
       <p class="newbest" id="newBest" hidden>Neuer Rekord!</p>
       <p class="reason" id="overRank"></p>
@@ -267,6 +273,8 @@ const COP_REST = 4.2;
 const KF_DUR = 0.36;
 const LEN = { trash: 0.6, barrier: 0.2, gap: 2.4, stairs: 2.0, rail: 7, puddle: 2.6, mud: 2.6, pebbles: 1.6, screw: 0.1, power: 0.1, strip: 3, car: 3.2, bike: 1.5, scooter: 1.0 };
 const MOVE_V = { car: -5, bike: 5, scooter: 3 };
+const NEAR = { trash: 1, barrier: 1, car: 1, bike: 1, scooter: 1 };  // swerving past these at the last moment counts as a trick
+const COMBO_MAX = 6, COMBO_TIME = 3.5;
 const FLAT = { gap: 1, puddle: 1, mud: 1, pebbles: 1, strip: 1 };
 const CAR_COLS = [["#e63946", "#f0626d", "#b02a35"], ["#f1c40f", "#f7d84a", "#b8930b"], ["#2a9df4", "#5bb4f7", "#1f78ba"], ["#e9ecef", "#ffffff", "#b8bdc4"], ["#2ecc71", "#5ad98e", "#22995a"], ["#ff8a4c", "#ffa776", "#c9662f"]];
 const RIDER_COLS = ["#e63946", "#2a9df4", "#7ee081", "#b388ff", "#ffd23f", "#ff5d73"];
@@ -415,6 +423,8 @@ function renderBoard(listId, emptyId, highlightId, max, list = scores) {
   if (emptyId) $(emptyId).hidden = list.length > 0;
 }
 const coarse = window.matchMedia && matchMedia("(pointer: coarse)").matches;
+const calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+function buzz(ms) { if (coarse && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) {} }
 
 // ---------- layout ----------
 function resize() {
@@ -478,7 +488,8 @@ const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 // ---------- audio ----------
-let AC = null, muted = false;
+let AC = null, muted = false, musicOn = true;
+try { muted = localStorage.getItem("asphaltflucht.muted") === "1"; musicOn = localStorage.getItem("asphaltflucht.music") !== "0"; } catch (e) {}
 function initAudio() {
   if (AC) { if (AC.state === "suspended") AC.resume().catch(() => {}); return; }
   try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; }
@@ -501,11 +512,44 @@ function noise(dur, vol = 0.12, hp = 600) {
   f.type = "highpass"; f.frequency.value = hp; s.buffer = buf; g.gain.value = vol;
   s.connect(f).connect(g).connect(AC.destination); s.start(t);
 }
+// ---------- music: a small synth loop that speeds up with the skater ----------
+const ROOTS = [110, 87.31, 130.81, 98];                                    // Am F C G
+const CHORDS = [[440, 523.25, 659.25], [349.23, 440, 523.25], [392, 523.25, 659.25], [392, 493.88, 587.33]];
+let mStep = 0, mNext = 0, hatBuf = null;
+function mNote(t, f, dur, type, vol, to) {
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  o.connect(g).connect(AC.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+function mHat(t, vol) {
+  if (!hatBuf) {
+    const n = Math.floor(AC.sampleRate * 0.04); hatBuf = AC.createBuffer(1, n, AC.sampleRate);
+    const d = hatBuf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  }
+  const b = AC.createBufferSource(), g = AC.createGain(), f = AC.createBiquadFilter();
+  f.type = "highpass"; f.frequency.value = 7000; g.gain.value = vol; b.buffer = hatBuf;
+  b.connect(f).connect(g).connect(AC.destination); b.start(t);
+}
+function music() {
+  if (!AC || AC.state !== "running" || muted || !musicOn || state !== "play") { mNext = 0; return; }
+  if (mNext < AC.currentTime) mNext = AC.currentTime + 0.03;
+  while (mNext < AC.currentTime + 0.12) {
+    const t = mNext, st = mStep % 16, bar = Math.floor(mStep / 16) % 4, hot = G.boost > 0 || G.zoom > 0;
+    if (st % 4 === 0) mNote(t, 140, 0.13, "sine", 0.12, 45);
+    if (st % 4 === 2 || hot) mHat(t, 0.035);
+    if (st % 2 === 0) mNote(t, ROOTS[bar] * (st % 8 === 6 ? 2 : 1), 0.15, "triangle", 0.07);
+    if ([0, 3, 6, 8, 11, 14].includes(st)) mNote(t, CHORDS[bar][(st + bar) % 3] * (hot ? 2 : 1), 0.12, "square", 0.012);
+    mStep++;
+    mNext += 60 / (116 + Math.min(44, Math.max(0, G.speed - 11) * 1.4)) / 4;
+  }
+}
 function sfx(n) {
   switch (n) {
     case "jump": tone(300, 0.15, "square", 0.05, 620); break;
     case "land": noise(0.08, 0.08, 1200); break;
-    case "screw": tone(1320, 0.07, "triangle", 0.06); tone(1760, 0.08, "triangle", 0.05, 0, 0.05); break;
+    case "screw": { const k = Math.pow(2, Math.min(12, G.run) / 12); tone(1320 * k, 0.07, "triangle", 0.06); tone(1760 * k, 0.08, "triangle", 0.05, 0, 0.05); break; }
     case "power": [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.12, "triangle", 0.07, 0, i * 0.06)); break;
     case "ready": [784, 988, 1175].forEach((f, i) => tone(f, 0.14, "square", 0.05, 0, i * 0.07)); break;
     case "boost": tone(180, 0.6, "sawtooth", 0.07, 900); noise(0.4, 0.06, 300); break;
@@ -518,6 +562,7 @@ function sfx(n) {
     case "flipstart": tone(260, 0.12, "triangle", 0.05, 520); break;
     case "flip": tone(880, 0.06, "square", 0.04); tone(1320, 0.1, "square", 0.04, 0, 0.05); break;
     case "zoom": tone(380, 0.45, "sawtooth", 0.05, 1400); noise(0.3, 0.05, 2500); break;
+    case "tick": tone(660, 0.1, "square", 0.05); break;
     case "swish": tone(500, 0.06, "sine", 0.03, 300); break;
     case "siren": tone(700, 0.25, "triangle", 0.05, 950); tone(950, 0.25, "triangle", 0.05, 700, 0.25); break;
   }
@@ -531,7 +576,8 @@ function newGame(demo) {
     slow: 0, boost: 0, mag: 0, dbl: 0, spring: 0, helm: false, invuln: 0,
     objs: [], nextRow: 34, bld: [], nbL: -14, nbR: -10, parts: [], pops: [], levels: [], zone: 0, newBest: false, T: THEMES[0],
     shake: 0, flash: 0, hitAnim: 0, dieT: 0, reason: "", kind: "", readyShown: false, sirenCd: 0, grindT: 0, demoT: 2, bonus: 0, zoom: 0, fastShown: false,
-    p: { lane: 1, x: -0.5, y: 0, vy: 0, duck: 0, grind: null, air: false, falling: false, flip: 0, stumble: 0, kfT: 0, kfA: 0, kfDir: 1 },
+    combo: 0, comboT: 0, maxCombo: 0, run: 0, runT: 0, cd: 0,
+    p: { lane: 1, x: -0.5, y: 0, vy: 0, duck: 0, grind: null, air: false, falling: false, flip: 0, stumble: 0, kfT: 0, kfA: 0, kfDir: 1, jb: 0, from: -1, laneT: -9 },
   };
   scenery();
 }
@@ -567,9 +613,10 @@ function addSide(side, wz) {
   return wz + len + rnd(0.6, 2.2);
 }
 
+const cruise = () => Math.min(75, baseSpeed(G.dist) + G.bonus);  // real speed incl. the lasting +15 % bonuses
 function groundAt(wz) { for (const l of G.levels) if (wz >= l.wz0 && wz < l.wz1) return l.h; return 0; }
 function makeLevel(z) {
-  const sp = baseSpeed(G.dist);
+  const sp = cruise();
   const down = Math.random() < 0.5, h = down ? -1.0 : 0.9, L = rnd(18, 30) + sp * 0.6;
   const z0 = z + 2, z1 = z0 + L;
   G.levels.push({ wz0: z0, wz1: z1, h, warned: false });
@@ -623,7 +670,7 @@ function makeRow(z) {
       const o = addObj(k, l, z);
       if (MOVE_V[k]) {
         // place it so that it meets the player at this row
-        const T = Math.max(0, (z - G.dist) / baseSpeed(G.dist));
+        const T = Math.max(0, (z - G.dist) / cruise());
         o.v = MOVE_V[k]; o.wz = z - o.v * T; o.base = 0; o.ph = Math.random() * 6;
         o.col = k === "car" ? pick(CAR_COLS) : pick(RIDER_COLS);
       }
@@ -643,7 +690,7 @@ function makeRow(z) {
       addObj(pick(["puddle", "pebbles", "mud"]), l2, z);
     }
   }
-  const sp = baseSpeed(G.dist);
+  const sp = cruise();
   G.nextRow = z + maxLen + sp * (0.72 + Math.random() * 0.5) + 2.5;
 }
 
@@ -656,23 +703,38 @@ function smash(o) { o.done = true; o.sm = 0.001; o.ovx = rnd(-4, 4); o.ovy = rnd
 
 // ---------- actions ----------
 const mult = () => (G.dbl > 0 ? 2 : 1);
+// Combo bonus is deliberately small (+10 per step): the online table rejects scores above dist * 25 + 5000.
+function trick(label, pts, col, already = 0) {
+  G.combo = Math.min(COMBO_MAX, G.combo + 1); G.comboT = COMBO_TIME; G.maxCombo = Math.max(G.maxCombo, G.combo);
+  const add = (pts + (G.combo - 1) * 10) * mult();
+  G.score += add; pop(label + " +" + (add + already), col, 0.9);
+}
+function breakCombo() { G.combo = 0; G.comboT = 0; }
+function endGrind() {
+  G.p.grind = null;
+  if (G.grindT > 0.2) trick("Grind", 0, "#ffd23f", Math.round(G.grindT * 45 * mult()));
+  G.grindT = 0;
+}
 function move(d) {
   if (state !== "play") return;
   const p = G.p, n = Math.max(0, Math.min(3, p.lane + d));
   if (p.air && !p.grind && p.y - groundAt(G.dist) > 0.12 && p.kfT <= 0) { p.kfT = KF_DUR; p.kfA = 0; p.kfDir = d; sfx("flipstart"); }
   if (n === p.lane) { G.shake = Math.max(G.shake, 0.06); return; }
-  p.lane = n; p.grind = null; sfx("swish");
+  if (p.grind) endGrind();
+  p.from = p.lane; p.laneT = G.t; p.lane = n; sfx("swish");
 }
 function jump() {
   if (state !== "play") return;
   const p = G.p, v = G.spring > 0 ? 10.6 : 7.6;
-  if (p.grind) { p.grind = null; p.vy = v; p.air = true; sfx("jump"); return; }
+  if (p.grind) { endGrind(); p.vy = v; p.air = true; sfx("jump"); return; }
   if (p.y <= groundAt(G.dist) + 0.02 && !p.falling) { p.vy = v; p.air = true; p.duck = 0; sfx("jump"); }
+  else p.jb = 0.14;  // pressed just before landing: jump as soon as the wheels touch down
 }
 function duck() {
   if (state !== "play") return;
   const p = G.p;
-  if (p.grind) p.grind = null;
+  if (p.grind) endGrind();
+  p.jb = 0;
   if (p.y > groundAt(G.dist) + 0.05) p.vy = Math.min(p.vy, -16);
   p.duck = 0.75; sfx("swish");
 }
@@ -683,7 +745,7 @@ function turbo() {
     G.power = 0; G.boost = 5; G.shake = 0.3; sfx("boost"); pop("TURBO!", "#ffd23f", 1.3);
   } else pop("Noch " + (POWER_MAX - G.power) + " Schrauben bis Turbo", "#bfaed6", 0.9);
 }
-function slowDown(t) { if (G.boost > 0) return; G.slow = Math.max(G.slow, t); }
+function slowDown(t) { if (G.boost > 0) return; breakCombo(); buzz(40); G.slow = Math.max(G.slow, t); }
 function stumble(o, msg) {
   if (G.boost > 0 || G.invuln > 0) { smash(o); return; }
   slowDown(1.1); G.copDist -= 1.0; G.p.stumble = 0.5; G.shake = 0.2; sfx("stumble"); pop(msg, "#ff8a4c");
@@ -697,9 +759,9 @@ function crash(o, reason) {
 function collect(o) {
   o.done = true;
   if (o.kind === "screw") {
-    G.screws++; G.score += 10 * mult(); sfx("screw");
+    G.screws++; G.score += 10 * mult(); sfx("screw"); G.run++; G.runT = 0.6;
     if (G.power < POWER_MAX) { G.power++; if (G.power === POWER_MAX) { sfx("ready"); pop(coarse ? "TURBO BEREIT – Doppeltipp!" : "TURBO BEREIT – Doppelklick oder B", "#ffd23f", 1.8); } }
-    burst(LX[o.lane], o.y, o.wz - G.dist, 4, ["#ffd23f", "#fff3e2"], 1.5, 2, 0.35, 0.04);
+    burst(LX[o.lane] + o.ox, o.y + o.oy + o.base, o.wz - G.dist, 4, ["#ffd23f", "#fff3e2"], 1.5, 2, 0.35, 0.04);
   } else {
     sfx("power");
     const pw = POWERS[o.pk];
@@ -708,13 +770,13 @@ function collect(o) {
     if (o.pk === "dbl") G.dbl = 15;
     if (o.pk === "spring") G.spring = 10;
     pop(pw.name + "!", pw.col, 1.3);
-    burst(LX[o.lane], o.y, o.wz - G.dist, 14, [pw.col, "#fff3e2"], 3, 4, 0.6);
+    burst(LX[o.lane], o.y + o.base, o.wz - G.dist, 14, [pw.col, "#fff3e2"], 3, 4, 0.6);
   }
 }
 function die(reason, kind) {
   if (state !== "play") return;
   state = "dying"; G.reason = reason; G.kind = kind; G.dieT = 0;
-  const p = G.p; p.grind = null;
+  const p = G.p; p.grind = null; breakCombo(); buzz([80, 40, 120]);
   if (kind === "crash") { p.vy = 6; G.shake = 0.5; sfx("crash"); G.flash = 0.5; }
   if (kind === "fall") { p.falling = true; p.vy = Math.min(p.vy, 0); sfx("crash"); }
   if (kind === "cop") { p.vy = 4; G.shake = 0.5; G.flash = 0.6; sfx("hit"); }
@@ -733,7 +795,10 @@ function update(dt) {
 
   const dec = (k) => { if (G[k] > 0) G[k] = Math.max(0, G[k] - dt); };
   const hadBoost = G.boost > 0, hadZoom = G.zoom > 0;
-  ["zoom", "slow", "boost", "mag", "dbl", "spring", "invuln", "strikeCd", "shake", "flash", "hitAnim", "sirenCd"].forEach(dec);
+  ["zoom", "slow", "boost", "mag", "dbl", "spring", "invuln", "strikeCd", "shake", "flash", "hitAnim", "sirenCd", "comboT", "runT"].forEach(dec);
+  if (G.comboT === 0) G.combo = 0;
+  if (G.runT === 0) G.run = 0;
+  if (p.jb > 0) p.jb = Math.max(0, p.jb - dt);
   if (hadBoost && G.boost === 0) { G.invuln = 0.9; pop("Turbo vorbei", "#bfaed6", 0.8); }
   if (hadZoom && G.zoom === 0 && state === "play") { G.bonus += 0.15 * baseSpeed(G.dist); pop("+15 % Tempo bleibt!", "#29e0ff", 1.2); }
   if (p.duck > 0) p.duck = Math.max(0, p.duck - dt);
@@ -742,7 +807,7 @@ function update(dt) {
     p.kfA += p.kfDir * (Math.PI * 2 / KF_DUR) * dt; p.kfT -= dt;
     if (p.kfT <= 0) {
       p.kfT = 0; p.kfA = 0;
-      if (state === "play") { const pts = 50 * mult(); G.score += pts; pop((p.kfDir > 0 ? "Kickflip +" : "Heelflip +") + pts, "#7ee081", 0.9); sfx("flip"); }
+      if (state === "play") { trick(p.kfDir > 0 ? "Kickflip" : "Heelflip", 50, "#7ee081"); sfx("flip"); }
     }
   }
 
@@ -772,13 +837,12 @@ function update(dt) {
     }
     if (p.grind) {
       const o = p.grind, z = o.wz - G.dist;
-      if (!(z < 0.2 && z + o.len > -0.2) || Math.abs(p.x - LX[o.lane]) > 0.4) p.grind = null;
+      if (!(z < 0.2 && z + o.len > -0.2) || Math.abs(p.x - LX[o.lane]) > 0.4) endGrind();
       else {
         p.y = o.base + RAIL_H; p.vy = 0; G.grindT += dt;
         G.score += 45 * dt * mult();
         if (Math.random() < 0.7) burst(p.x + rnd(-0.1, 0.1), o.base + RAIL_H, rnd(-0.3, 0.3), 1, ["#ffd23f", "#ff8a4c", "#fff3e2"], 2, 2.5, 0.35, 0.035);
       }
-      if (!p.grind && G.grindT > 0.2) { pop("Grind +" + Math.round(G.grindT * 45 * mult()), "#ffd23f", 0.9); G.grindT = 0; }
     }
     if (!p.grind && state !== "dying") {
       p.vy -= GRAV * dt; p.y += p.vy * dt;
@@ -793,13 +857,14 @@ function update(dt) {
             p.kfT = 0; p.kfA = 0; slowDown(0.8); p.stumble = 0.4; G.shake = 0.15; sfx("stumble"); pop("Flip verpatzt!", "#ff8a4c", 0.9);
           }
           p.y = fl; p.vy = 0; p.air = false;
+          if (p.jb > 0) { p.jb = 0; jump(); }
         }
       } else p.air = true;
     }
   }
 
   if (state === "play") {
-    collisions();
+    collisions(dt);
     copUpdate(dt);
     G.score += G.speed * dt * 0.5 * mult();
     while (G.nextRow < G.dist + VIEW) makeRow(G.nextRow);
@@ -837,20 +902,32 @@ function overGap() {
   return false;
 }
 
-function collisions() {
+function collisions(dt) {
   const p = G.p;
   for (const o of G.objs) {
     if (o.done) continue;
     const z = o.wz - G.dist;
+    if (o.kind === "screw" && !o.pull && (G.mag > 0 || G.boost > 0) && z < 8 && z > -0.5) o.pull = true;
+    if (o.pull) {
+      // fly towards the skater instead of just vanishing
+      const k = Math.min(1, dt * 12);
+      o.ox += (p.x - LX[o.lane] - o.ox) * k; o.oy += (p.y + 0.7 - o.y - o.base - o.oy) * k;
+      if (z < 0.4) collect(o);
+      continue;
+    }
     if (z > 4 || z + o.len < -0.6) continue;
+    if (o.v && groundAt(o.wz) !== 0) continue;  // hidden behind a platform or dip, so it must not hit you either
     const dx = Math.abs(p.x - (o.full ? p.x : LX[o.lane]));
     const ry = p.y - o.base;
     if (o.kind === "screw" || o.kind === "power") {
-      const magnet = o.kind === "screw" && (G.mag > 0 || G.boost > 0) && z < 3.5 && z > -0.5;
-      if (magnet || (Math.abs(z) < 0.55 && dx < 0.55 && Math.abs(ry + 0.7 - o.y) < 1.0)) collect(o);
+      if (Math.abs(z) < 0.55 && dx < 0.55 && Math.abs(ry + 0.7 - o.y) < 1.0) collect(o);
       continue;
     }
     if (!(z < 0.35 && z + o.len > -0.35)) continue;
+    if (NEAR[o.kind] && !o.near) {
+      o.near = true;
+      if (o.lane === p.from && p.lane !== o.lane && dx >= 0.62 && G.t - p.laneT < 0.32 && G.boost <= 0 && G.invuln <= 0) { trick("Knapp!", 25, "#3ff0ff"); sfx("flip"); }
+    }
     switch (o.kind) {
       case "trash": if (dx < 0.6 && ry < 0.95) crash(o, "Du bist in eine Mülltonne gekracht."); break;
       case "barrier": if (dx < 0.6) { const head = ry + (p.duck > 0 ? 0.7 : 1.5); if (ry < 1.62 && head > 0.88) crash(o, "Du bist gegen die Absperrung gefahren. Ducken hilft!"); } break;
@@ -918,7 +995,7 @@ function copUpdate(dt) {
   if (G.copDist <= 0.55 && G.strikeCd <= 0) {
     G.strikes++; G.hitAnim = 0.35; G.strikeCd = 1.2; G.safeT = 0;
     if (G.strikes >= 3) { die("Der Polizist hat dich dreimal hintereinander mit dem Schlagstock erwischt.", "cop"); return; }
-    G.copDist = 1.7; G.flash = 0.45; G.shake = 0.35; sfx("hit");
+    breakCombo(); buzz(90); G.copDist = 1.7; G.flash = 0.45; G.shake = 0.35; sfx("hit");
     pop("Schlagstock! Treffer " + G.strikes + "/3", "#ff3b5c", 1.3);
   }
   if (G.copDist >= 3.4) {
@@ -1631,7 +1708,7 @@ function drawHUD() {
   }
 
   // screw meter (right, below buttons)
-  const mw = Math.min(210, W * 0.42), mx = right - mw, my = top + 76, mh = 16;
+  const mw = Math.min(210, W * 0.42), mx = right - mw, my = top + (small ? 98 : 76), mh = 16;
   const full = G.power >= POWER_MAX;
   rr(mx - 30, my - 26, mw + 42, 112, 18); ctx.fillStyle = "rgba(40,24,100,.62)"; ctx.fill(); ctx.strokeStyle = "#1b1230"; ctx.lineWidth = 3; ctx.stroke();
   ctx.textAlign = "right"; ctx.font = `700 12px Chivo, sans-serif`; ctx.fillStyle = full ? "#ffd23f" : "#bfaed6";
@@ -1676,17 +1753,34 @@ function drawHUD() {
     const sc2 = k < 0.12 ? 0.5 + (k / 0.12) * 0.7 : k < 0.22 ? 1.2 - ((k - 0.12) / 0.1) * 0.2 : 1;
     ctx.save(); ctx.translate(CX, yy); ctx.scale(sc2, sc2);
     ctx.font = `${small ? 19 : 26}px Bungee, Impact, sans-serif`;
+    const fit = Math.min(1, (W - 32) / ctx.measureText(t.text).width); ctx.scale(fit, fit);  // long texts must fit on phones
     ctx.lineJoin = "round"; ctx.lineWidth = small ? 6 : 7; ctx.strokeStyle = "#1b1230";
     ctx.strokeText(t.text, 0, 3); ctx.strokeText(t.text, 0, 0);
     ctx.fillStyle = t.col; ctx.fillText(t.text, 0, 0);
     ctx.restore();
   });
   ctx.globalAlpha = 1;
+
+  // combo
+  if (G.combo > 1) {
+    const cy = H * 0.3 + 36, bw = small ? 110 : 140;
+    ctx.font = `${small ? 17 : 21}px Bungee, Impact, sans-serif`; ctx.lineJoin = "round"; ctx.lineWidth = 6; ctx.strokeStyle = "#1b1230";
+    const cTxt = "COMBO ×" + G.combo;
+    ctx.strokeText(cTxt, CX, cy); ctx.fillStyle = G.combo >= COMBO_MAX ? "#ff8a4c" : "#ffd23f"; ctx.fillText(cTxt, CX, cy);
+    rr(CX - bw / 2, cy + 14, bw, 7, 3.5); ctx.fillStyle = "#1b1230"; ctx.fill();
+    rr(CX - bw / 2 + 1.5, cy + 15.5, (bw - 3) * G.comboT / COMBO_TIME, 4, 2); ctx.fillStyle = "#ffd23f"; ctx.fill();
+  }
+  // countdown after a pause
+  if (state === "count") {
+    ctx.font = `${small ? 96 : 130}px Bungee, Impact, sans-serif`; ctx.lineJoin = "round"; ctx.lineWidth = 14; ctx.strokeStyle = "#1b1230";
+    const n = String(Math.ceil(G.cd / COUNT_STEP));
+    ctx.strokeText(n, CX, H * 0.42); ctx.fillStyle = "#ffd23f"; ctx.fillText(n, CX, H * 0.42);
+  }
 }
 
 function render() {
   ctx.save();
-  if (G.shake > 0) ctx.translate(rnd(-1, 1) * G.shake * 18, rnd(-1, 1) * G.shake * 18);
+  if (G.shake > 0 && !calm) ctx.translate(rnd(-1, 1) * G.shake * 18, rnd(-1, 1) * G.shake * 18);
   G.T = curTheme();
   drawSky();
   drawGround();
@@ -1740,8 +1834,13 @@ function tryStart() {
   $("playerName").blur();
   start();
 }
-function pause() { if (state !== "play") return; state = "pause"; show("pause"); }
-function resume() { if (state !== "pause") return; state = "play"; show(null); last = performance.now(); }
+const COUNT_STEP = 0.55;
+function pause() { if (state !== "play" && state !== "count") return; state = "pause"; show("pause"); $("resumeBtn").focus(); }
+function resume() { if (state !== "pause") return; initAudio(); state = "count"; G.cd = COUNT_STEP * 3; show(null); sfx("tick"); }
+function countdown(dt) {
+  const a = Math.ceil(G.cd / COUNT_STEP); G.cd -= dt;
+  if (G.cd <= 0) { G.cd = 0; state = "play"; } else if (Math.ceil(G.cd / COUNT_STEP) !== a) sfx("tick");
+}
 function gameOver() {
   state = "over";
   const score = Math.floor(G.score);
@@ -1752,6 +1851,7 @@ function gameOver() {
   $("sScore").textContent = score;
   $("sDist").textContent = Math.floor(G.dist) + " m";
   $("sScrews").textContent = G.screws;
+  $("sCombo").textContent = G.maxCombo > 1 ? "×" + G.maxCombo : "–";
   $("newBest").hidden = !isBest;
   const who = playerName || "Skater";
   lastLocalId = res.entry.id; lastGlobalId = null;
@@ -1776,19 +1876,29 @@ $("againBtn").addEventListener("click", start);
 $("menuBtn").addEventListener("click", toMenu);
 $("quitBtn").addEventListener("click", toMenu);
 $("resumeBtn").addEventListener("click", resume);
-$("pauseBtn").addEventListener("click", () => (state === "play" ? pause() : resume()));
+$("pauseBtn").addEventListener("click", () => { $("pauseBtn").blur(); state === "pause" ? resume() : pause(); });
 $("muteBtn").addEventListener("click", () => {
-  muted = !muted; initAudio();
+  muted = !muted; initAudio(); audioLabels();
+  try { localStorage.setItem("asphaltflucht.muted", muted ? "1" : "0"); } catch (e) {}
+  $("muteBtn").blur();  // otherwise the space bar would toggle the sound instead of jumping
+});
+$("musicBtn").addEventListener("click", () => {
+  musicOn = !musicOn; audioLabels();
+  try { localStorage.setItem("asphaltflucht.music", musicOn ? "1" : "0"); } catch (e) {}
+});
+function audioLabels() {
   $("muteBtn").textContent = muted ? "×" : "♪";
   $("muteBtn").setAttribute("aria-label", muted ? "Ton an" : "Ton aus");
-});
+  $("musicBtn").textContent = "Musik: " + (musicOn ? "an" : "aus");
+}
+audioLabels();
 
 // keyboard
 window.addEventListener("keydown", (e) => {
   const k = e.key;
   if (state === "menu" && (k === "Enter" || k === " ") && document.activeElement === document.body) { e.preventDefault(); tryStart(); return; }
   if (state === "over" && k === "Enter" && document.activeElement === document.body) { start(); return; }
-  if ((k === "p" || k === "P" || k === "Escape") && (state === "play" || state === "pause")) { state === "play" ? pause() : resume(); return; }
+  if ((k === "p" || k === "P" || k === "Escape") && (state === "play" || state === "pause" || state === "count")) { state === "pause" ? resume() : pause(); return; }
   if (state !== "play") return;
   if (e.repeat && k !== "ArrowDown") return;
   switch (k) {
@@ -1809,12 +1919,14 @@ cvs.addEventListener("pointerdown", (e) => {
   try { cvs.setPointerCapture(e.pointerId); } catch (err) {}
 });
 cvs.addEventListener("pointermove", (e) => {
-  if (!ptr || ptr.used || e.pointerId !== ptr.id) return;
-  const dx = e.clientX - ptr.x, dy = e.clientY - ptr.y, th = 26;
+  if (!ptr || e.pointerId !== ptr.id) return;
+  // one touch can chain swipes (e.g. up, then right for a kickflip), but only when the direction changes
+  const dx = e.clientX - ptr.x, dy = e.clientY - ptr.y, th = ptr.used ? 40 : 26;
+  const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "r" : "l") : dy < 0 ? "u" : "d";
+  if (ptr.dir === dir) { ptr.x = e.clientX; ptr.y = e.clientY; return; }
   if (Math.abs(dx) > th || Math.abs(dy) > th) {
-    ptr.used = true;
-    if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 1 : -1);
-    else if (dy < 0) jump(); else duck();
+    ptr.used = true; ptr.dir = dir; ptr.x = e.clientX; ptr.y = e.clientY;
+    if (dir === "r") move(1); else if (dir === "l") move(-1); else if (dir === "u") jump(); else duck();
   }
 });
 cvs.addEventListener("pointerup", (e) => {
@@ -1836,6 +1948,8 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   try {
+    music();
+    if (state === "count") countdown(dt);
     if (state === "play" || state === "dying" || state === "menu") {
       const n = Math.max(1, Math.min(6, Math.ceil((G.speed * dt) / 0.35)));
       for (let i = 0; i < n && (state === "play" || state === "dying" || state === "menu"); i++) update(dt / n);

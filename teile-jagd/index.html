@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Teile Jagd</title>
+<meta name="description" content="Skateboards, Scooter, Helme, Achsen und Kugellager fliegen hoch. Hol sie runter! Kostenlos, ohne Anmeldung.">
+<link rel="icon" href="../bilder/teile-jagd.svg" type="image/svg+xml">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; background: #000; color: #fff; font: 900 15px/1.4 "Arial Black", "Archivo Black", "Helvetica Neue", Arial, sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+a { color: #fff; } a:hover { color: #f0ff00; }
+button { font: inherit; cursor: pointer; } :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.leiste { display: flex; align-items: center; gap: 8px 16px; padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left)); }
+.leiste a, .knopf { white-space: nowrap; }
+@media (max-width: 480px) { .leiste { gap: 8px; } .leiste a span { display: none; } .leiste a { padding: 10px 6px; font-size: 20px; text-decoration: none; } .zahl { font-size: 17px !important; } #leben svg { width: 18px !important; height: 18px !important; } .leiste .knopf { font-size: 13px; padding: 6px 10px; } #rollen i { width: 17px !important; height: 17px !important; border-width: 5px !important; } #waffe { font-size: 13px; } }
+.leiste.unten { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+.zahl { font-variant-numeric: tabular-nums; font-size: 20px; } #punkte { margin-left: auto; color: #f0ff00; }
+#leben { display: flex; gap: 4px; margin-left: 4px; } #leben svg { width: 22px; height: 22px; fill: #ff6a3d; } #leben .weg { fill: #444; }
+.knopf { min-height: 44px; padding: 6px 14px; border: 2px solid #fff; background: #000; color: #fff; }
+.knopf:hover { border-color: #f0ff00; } .knopf.los { background: #f0ff00; border-color: #f0ff00; color: #000; text-transform: uppercase; }
+#laden { margin-left: auto; } #laden.dran { background: #f0ff00; border-color: #f0ff00; color: #000; }
+#rollen { display: flex; gap: 5px; } #rollen[hidden] { display: none; } #waffe { color: #f0ff00; font-variant-numeric: tabular-nums; } #rollen i { width: 20px; height: 20px; border-radius: 50%; border: 6px solid #f0ff00; background: #000; } #rollen i.weg { border-color: #444; }
+main { position: relative; flex: 1; min-height: 0; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+#tafel { position: absolute; inset: 0; overflow: auto; display: grid; align-items: safe center; justify-items: center; padding: 16px; background: rgb(255 255 255 / .86); color: #000; } #tafel[hidden] { display: none; }
+#tafel > div { width: min(100%, 460px); text-align: center; }
+h1 { margin: 0 0 16px; font-size: clamp(30px, 9vw, 52px); line-height: 1.05; text-transform: uppercase; } h1 em { font-style: normal; color: #f0ff00; background: #000; padding: 0 .15em; }
+p { margin: 0 0 12px; } #tafel ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; margin: 0 0 16px; padding: 0; list-style: none; font-size: 14px; } #tafel li b { background: #f0ff00; padding: 0 4px; }
+#sorty { width: 60px; height: 110px; margin: 0 auto 6px; background: url(../bilder/sortelba-logo.svg) -60px -36px / 186px auto no-repeat; }
+#tafel small { display: block; margin-top: 12px; color: #333; font-size: 13px; }
+@media (max-height: 640px) { #werte { display: none !important; } }
+</style>
+</head>
+<body>
+<div class="leiste"><a href="../" aria-label="Alle Spiele">←<span> Spiele</span></a><span id="leben" role="img" aria-label="3 Leben"></span><span class="zahl" id="punkte">0</span><span class="zahl" id="zeit">Level 1</span><button type="button" class="knopf" id="ton" aria-pressed="true">Ton an</button></div>
+<main><canvas id="bild" aria-label="Spielfeld"></canvas>
+  <div id="tafel"><div>
+    <h1 id="titel">Teile <em>Jagd</em></h1>
+    <p id="text" role="status">Die Teile fliegen hoch. Schieß alle ab, bevor sie wieder hinter dem Zaun sind! Aber triff nicht Sorty.</p>
+    <div id="sorty" role="img" aria-label="Silhouette von Sorty"></div><p id="warnung">Triffst du die Silhouette oder verpasst ein Teil, verlierst du 1 von 3 Leben. Schieß Vögel ab: Im Ei steckt eine Überraschung.</p>
+    <ul id="werte"></ul>
+    <button type="button" class="knopf los" id="los">Los geht's</button>
+    <small id="hilfe">Herzen und Pistolen helfen dir. Kleine Teile weiter hinten bringen mehr Punkte. Nach 8 Schüssen musst du nachladen: Knopf unten, Leertaste oder rechte Maustaste.</small>
+  </div></div>
+</main>
+<div class="leiste unten"><span id="rollen" role="img" aria-label="8 Schuss"></span><span id="waffe" hidden></span><button type="button" class="knopf" id="laden">Nachladen</button></div>
+<script>
+const STUFE = 15, LEBEN = 3, HERZEN = 5, SCHUSS = 8, GROSS = 30, SCHNELL = 8, LUPE = 6, LADEZEIT = 0.7, FALL = 300;
+// ab: ab welcher Sekunde es mitfliegt, r: Trefferkreis
+const TEILE = {
+  vogel: { name: 'Vogel', punkte: 20, r: 32, ab: 8 }, // lässt ein Ei fallen
+  brett: { name: 'Skateboard', punkte: 10, r: 42, ab: 0 }, helm: { name: 'Helm', punkte: 10, r: 34, ab: 0 }, scooter: { name: 'Scooter', punkte: 15, r: 42, ab: 20 },
+  sorty: { name: 'Sorty', punkte: 0, r: 40, ab: 12 }, // die Silhouette: nicht treffen!
+  herz: { name: 'Herz', punkte: 0, r: 34, ab: 25 }, schnell: { name: 'Schnelle Pistole', punkte: 0, r: 42, ab: 10 }, gross: { name: 'Großes Magazin', punkte: 0, r: 42, ab: 10 },
+  achse: { name: 'Achse', punkte: 20, r: 30, ab: 40 }, lager: { name: 'Kugellager', punkte: 25, r: 20, ab: 60 }, gold: { name: 'Goldenes Board', punkte: 100, r: 42, ab: 20 },
+};
+const $ = (id) => document.getElementById(id), c = $('bild'), g = c.getContext('2d'), zufall = (a, b) => a + Math.random() * (b - a);
+const lies = (k) => { try { return localStorage.getItem('teile-jagd-' + k); } catch { return null; } }, merke = (k, v) => { try { localStorage.setItem('teile-jagd-' + k, v); } catch { /* privater Modus */ } };
+let B = 800, H = 500, mass = 1, grund = null, vorne = null, ziel = { x: 400, y: 100 }, rueck = 0; // Spielfeld in eigenen Einheiten: die kurze Seite hat immer 500
+let laeuft = false, leben = LEBEN, sortyIn = 0, herzIn = 0, waffeIn = 0, vogelIn = 0, lupe = 0, schonung = 0, eier = [], schnell = 0, magazin = SCHUSS, halten = null, naechsterSchuss = 0, vorbei = 0, punkte = 0, rollen = SCHUSS, laedt = 0, naechstes = 0, teile = [], splitter = [], texte = [], blitz = null, schuesse = 0, treffer = 0, zuletzt = 0, wackeln = 0, rot = 0;
+const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---- Ton ----
+let ton = lies('ton') !== 'aus', klang = null;
+function piep(von, bis, dauer, art = 'square', laut = 0.08) {
+  if (!ton) return;
+  try {
+    klang ??= new AudioContext(); if (klang.state === 'suspended') klang.resume();
+    const o = klang.createOscillator(), l = klang.createGain(), t = klang.currentTime;
+    o.type = art; o.frequency.setValueAtTime(von, t); o.frequency.exponentialRampToValueAtTime(bis, t + dauer); l.gain.setValueAtTime(laut, t); l.gain.exponentialRampToValueAtTime(0.001, t + dauer);
+    o.connect(l).connect(klang.destination); o.start(t); o.stop(t + dauer);
+  } catch { /* ohne Ton weiter */ }
+}
+const zeigeTon = () => { $('ton').textContent = ton ? 'Ton an' : 'Ton aus'; $('ton').setAttribute('aria-pressed', String(ton)); };
+
+const silhouette = new Image(); silhouette.src = '../bilder/sortelba-logo.svg'; silhouette.onload = () => zeichne();
+
+// ---- Die Teile, jedes um die Mitte gezeichnet ----
+const kreis = (x, y, r, f) => { g.fillStyle = f; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+const strich = (breite, farbe, ...p) => { g.lineWidth = breite; g.strokeStyle = farbe; g.lineCap = g.lineJoin = 'round'; g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); };
+function brett(deck, rolle) {
+  strich(15, '#000', [-44, -9], [-32, 0], [32, 0], [44, -9]); strich(9, deck, [-44, -9], [-32, 0], [32, 0], [44, -9]);
+  for (const x of [-23, 23]) { strich(5, '#8b8b8b', [x, 5], [x, 11]); kreis(x, 15, 9, '#000'); kreis(x, 15, 6.5, rolle); kreis(x, 15, 2, '#000'); }
+}
+function ei(kaputt) {
+  if (kaputt) { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(0, 6, 26, 7, 0, 0, 7); g.fill(); g.fillStyle = '#ffc400'; g.beginPath(); g.ellipse(2, 4, 10, 5, 0, 0, 7); g.fill(); for (const [x, w] of [[-20, -.5], [18, .4]]) { g.save(); g.translate(x, 0); g.rotate(w); form(g, '#000', [-11, -4], [-6, 2], [0, -5], [6, 2], [11, -4], [7, 9], [-7, 9]); form(g, '#fff6df', [-8, 0], [-5, 4], [0, -1], [5, 4], [8, 0], [5, 7], [-5, 7]); g.restore(); } return; }
+  g.fillStyle = '#000'; g.beginPath(); g.ellipse(0, 0, 14, 18, 0, 0, 7); g.fill(); g.fillStyle = '#fff6df'; g.beginPath(); g.ellipse(0, 0, 10.500, 14.500, 0, 0, 7); g.fill(); for (const [x, y] of [[-4, -5], [4, 2], [-2, 7]]) kreis(x, y, 2, '#ff6a3d');
+}
+// Spielzeug-Pistole, die Rollen verschießt
+function pistole(farbe, extra) {
+  kreis(0, 0, 48, 'rgb(255 255 255 / .55)');
+  for (const [b, f] of [[25, '#000'], [16, farbe]]) { strich(b, f, [-22, -8], [30, -8]); strich(b, f, [-20, -4], [-26, 24]); }
+  strich(5, '#000', [-8, 10], [2, 14], [6, 4]); kreis(38, -8, 9, '#000'); kreis(38, -8, 5, '#fff'); extra();
+}
+const MALE = {
+  vogel(t) {
+    const f = Math.sin((t.alter || 0) * 13) * 22;
+    form(g, '#000', [-28, -6], [-50, -14], [-47, 8], [-24, 9]); form(g, '#7a3fb0', [-27, -2], [-45, -9], [-43, 4], [-24, 6]);
+    for (const [r, c1] of [[4, '#000'], [0, '#a45ee0']]) { g.fillStyle = c1; g.beginPath(); g.ellipse(-4, 0, 28 + r, 17 + r, 0, 0, 7); g.fill(); kreis(22, -11, 13 + r, c1); }
+    form(g, '#000', [31, -19], [51, -8], [31, -2]); form(g, '#ffc400', [34, -14], [45, -8], [34, -5]);
+    kreis(25, -14, 5, '#fff'); kreis(27, -14, 2.500, '#000');
+    form(g, '#000', [-19, -5], [13, -5], [-9, -12 - f * 1.5]); form(g, '#7a3fb0', [-13, -7], [7, -7], [-7, -10 - f * 1.25]);
+  },
+  brett: () => brett('#ff6a3d', '#fff'), gold: () => { kreis(0, 0, 50, 'rgb(240 255 0 / .22)'); brett('#ffc400', '#fff3b0'); },
+  helm() {
+    g.fillStyle = '#000'; g.beginPath(); g.arc(0, 4, 34, Math.PI, 0); g.lineTo(34, 16); g.lineTo(-34, 16); g.fill();
+    g.fillStyle = '#35b6ff'; g.beginPath(); g.arc(0, 4, 29.500, Math.PI, 0); g.lineTo(29.500, 11); g.lineTo(-29.500, 11); g.fill();
+    for (const x of [-15, 0, 15]) strich(5, '#000', [x, -12 + Math.abs(x) * .25], [x, -3]);
+    strich(3.500, '#000', [-20, 16], [-4, 32], [18, 16]);
+  },
+  scooter() {
+    for (const [b, f] of [[12, '#000'], [6, '#c9f']]) { strich(b, f, [10, -42], [34, -42]); strich(b, f, [22, -42], [32, 20]); strich(b, f, [30, 14], [16, 22], [-28, 22], [-38, 14]); }
+    for (const x of [-34, 35]) { kreis(x, 30, 10, '#000'); kreis(x, 30, 7, '#fff'); kreis(x, 30, 2.500, '#000'); }
+  },
+  achse() {
+    strich(13, '#000', [-34, 6], [34, 6]); strich(7, '#d6dbe0', [-34, 6], [34, 6]);
+    g.fillStyle = '#000'; g.beginPath(); g.moveTo(-22, -18); g.lineTo(22, -18); g.lineTo(13, 14); g.lineTo(-13, 14); g.fill();
+    g.fillStyle = '#9aa4ad'; g.beginPath(); g.moveTo(-16, -14); g.lineTo(16, -14); g.lineTo(9, 10); g.lineTo(-9, 10); g.fill();
+    kreis(0, -3, 5, '#ff6a3d'); for (const x of [-34, 34]) kreis(x, 6, 5, '#fff');
+  },
+  // Die Figur füllt nur die Mitte der Datei: Mittelpunkt 530/546, 601 hoch.
+  sorty() { const m = 130 / 601; if (silhouette.complete && silhouette.naturalWidth) g.drawImage(silhouette, -530 * m, -546 * m, 1093 * m, 1079 * m); },
+  herz() { g.beginPath(); g.moveTo(0, 32); g.bezierCurveTo(-52, -4, -34, -42, 0, -18); g.bezierCurveTo(34, -42, 52, -4, 0, 32); g.closePath(); g.lineWidth = 8; g.lineJoin = 'round'; g.strokeStyle = '#000'; g.stroke(); g.fillStyle = '#ff3b4e'; g.fill(); kreis(-14, -12, 5, '#fff'); },
+  schnell: () => pistole('#ff6a3d', () => { g.fillStyle = '#fff'; g.beginPath(); [[4, -24], [-10, -6], [-2, -6], [-6, 8], [10, -11], [1, -11]].forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.fill(); }),
+  gross: () => pistole('#35b6ff', () => { kreis(-4, 14, 17, '#000'); kreis(-4, 14, 13, '#f0ff00'); kreis(-4, 14, 5, '#000'); }),
+  lager() { kreis(0, 0, 21, '#000'); kreis(0, 0, 18, '#dfe5ea'); kreis(0, 0, 13, '#4a5259'); for (let i = 0; i < 7; i++) kreis(Math.cos(i * .8976) * 10.500, Math.sin(i * .8976) * 10.500, 2.800, '#fff'); kreis(0, 0, 7.500, '#dfe5ea'); kreis(0, 0, 4, '#000'); },
+};
+
+// ---- Bild: Stadt, Parkplatz und Skatepark hinten, vorne Wiese mit Zaun. Dazwischen fliegen die Teile. ----
+const ZAUN = 128; // so hoch steht der Zaun über dem unteren Rand
+const ebene = (d) => { const e = document.createElement('canvas'); e.width = c.width; e.height = c.height; const z = e.getContext('2d'); z.scale(mass * d, mass * d); return [e, z]; };
+const form = (z, farbe, ...p) => { z.fillStyle = farbe; z.beginPath(); p.forEach(([x, y], i) => (i ? z.lineTo(x, y) : z.moveTo(x, y))); z.fill(); };
+const punkt = (z, x, y, r, farbe) => { z.fillStyle = farbe; z.beginPath(); z.arc(x, y, r, 0, 7); z.fill(); };
+function baum(z, x, y, g) {
+  z.save(); z.translate(x, y); z.scale(g, g);
+  form(z, '#6b4a2f', [-7, 0], [-5, -60], [5, -60], [8, 0]);
+  for (const [a, b, r, f] of [[-24, -72, 27, '#2f7d3b'], [24, -70, 28, '#2f7d3b'], [0, -100, 34, '#3a9447'], [-13, -84, 24, '#4bab57'], [12, -108, 16, '#62c06b']]) punkt(z, a, b, r, f);
+  z.restore();
+}
+function auto(z, x, y, farbe) {
+  form(z, farbe, [x, y - 6], [x + 3, y - 17], [x + 14, y - 19], [x + 21, y - 30], [x + 44, y - 30], [x + 53, y - 18], [x + 66, y - 15], [x + 67, y - 6]);
+  form(z, '#d9f1fa', [x + 18, y - 19], [x + 23, y - 27], [x + 32, y - 27], [x + 32, y - 19]); form(z, '#d9f1fa', [x + 35, y - 19], [x + 35, y - 27], [x + 42, y - 27], [x + 48, y - 19]);
+  for (const a of [14, 53]) { punkt(z, x + a, y - 5, 7, '#1b1b1b'); punkt(z, x + a, y - 5, 3, '#ccc'); }
+}
+function parkplatz(z) {
+  form(z, '#6f787e', [0, 0], [0, -46], [190, -46], [255, 0]);
+  z.strokeStyle = '#fff'; z.lineWidth = 2.5; for (let i = 0; i < 4; i++) { z.beginPath(); z.moveTo(12 + i * 62, -4); z.lineTo(4 + i * 54, -42); z.stroke(); }
+  auto(z, 6, -14, '#d8432b'); auto(z, 138, -14, '#2f7fc2');
+  z.fillStyle = '#4c5459'; z.fillRect(200, -98, 5, 70); z.fillStyle = '#1f62b5'; z.fillRect(186, -124, 33, 33); z.fillStyle = '#fff'; z.font = '900 25px "Arial Black", Arial, sans-serif'; z.textAlign = 'center'; z.fillText('P', 202.500, -98);
+}
+function skatepark(z) { // von rechts nach links gezeichnet, 0 ist der rechte Rand
+  form(z, '#c3c9cc', [0, 0], [0, -34], [-250, -34], [-300, 0]);
+  z.fillStyle = '#8f999f'; z.beginPath(); z.moveTo(0, -10); z.lineTo(0, -92); z.lineTo(-34, -92); z.quadraticCurveTo(-42, -16, -112, -12); z.fill();
+  z.fillStyle = '#dfe4e6'; z.beginPath(); z.moveTo(-34, -92); z.quadraticCurveTo(-42, -16, -112, -12); z.lineTo(-124, -16); z.quadraticCurveTo(-54, -22, -44, -92); z.fill();
+  z.strokeStyle = '#f0ff00'; z.lineWidth = 5; z.lineCap = 'round'; z.beginPath(); z.moveTo(-1, -92); z.lineTo(-43, -92); z.stroke();
+  z.strokeStyle = '#5a646a'; z.lineWidth = 3; for (const x of [-2, -16, -30]) { z.beginPath(); z.moveTo(x, -92); z.lineTo(x, -116); z.stroke(); } z.beginPath(); z.moveTo(0, -116); z.lineTo(-30, -116); z.stroke();
+  form(z, '#8f999f', [-150, -10], [-172, -34], [-206, -34], [-228, -10]); form(z, '#dfe4e6', [-206, -34], [-228, -10], [-236, -13], [-212, -34]);
+  z.strokeStyle = '#c42c00'; z.lineWidth = 4; z.beginPath(); z.moveTo(-146, -40); z.lineTo(-232, -40); z.moveTo(-160, -40); z.lineTo(-160, -20); z.moveTo(-218, -40); z.lineTo(-218, -20); z.stroke();
+}
+function male() {
+  const d = Math.min(devicePixelRatio || 1, 2), w = c.clientWidth, h = c.clientHeight;
+  if (!w || !h) return;
+  mass = Math.min(w, h) / 500; B = w / mass; H = h / mass;
+  c.width = Math.round(w * d); c.height = Math.round(h * d);
+  let z; [grund, z] = ebene(d);
+  const boden = H - ZAUN + 14, weit = boden - 62, k = Math.min(1.15, Math.max(.72, B / 850)); // weit: der Horizont
+  const himmel = z.createLinearGradient(0, 0, 0, weit); himmel.addColorStop(0, '#4fb9ea'); himmel.addColorStop(1, '#dff4fb'); z.fillStyle = himmel; z.fillRect(0, 0, B, H);
+  punkt(z, B * .82, 74, 34, '#ffd23f');
+  for (const [x, y, g] of [[.14, 90, 1], [.52, 54, .75], [.68, 150, .6]]) for (const [a, b, r] of [[-30, 4, 18], [0, -5, 26], [30, 4, 18], [12, 8, 18], [-12, 8, 18]]) punkt(z, B * x + a * g, y + b * g, r * g, 'rgb(255 255 255 / .9)');
+  // Stadt, in der Mitte am höchsten
+  for (let x = 0, i = 0; x < B; i++) { const b = 26 + (i * 37) % 28, m = 1 - Math.abs((x + b / 2) / B - .5) * 1.5, y = 34 + m * 70 + (i * 53) % 42; z.fillStyle = ['#a9c6d6', '#9bbccd', '#b6d0dd'][i % 3]; z.fillRect(x, weit - y, b + 1, y); if (i % 4 === 1) z.fillRect(x + b / 2 - 1, weit - y - 16, 3, 16); z.fillStyle = 'rgb(255 255 255 / .55)'; for (let q = y - 9; q > 22; q -= 13) for (let a = 6; a < b - 5; a += 9) if ((a * 7 + q * 3 + i) % 5 > 1) z.fillRect(x + a, weit - q, 4, 6); x += b; }
+  // Hügel, Waldrand und Wiese
+  z.fillStyle = '#6fb96b'; z.beginPath(); z.moveTo(0, H); z.lineTo(0, weit - 18); z.quadraticCurveTo(B * .25, weit - 36, B * .5, weit - 8); z.quadraticCurveTo(B * .75, weit - 32, B, weit - 14); z.lineTo(B, H); z.fill();
+  for (let x = -6, i = 0; x < B + 10; i++, x += 19) punkt(z, x, weit + 2 - (i * 7) % 9, 13 + (i * 5) % 7, i % 2 ? '#3f8f4a' : '#4a9e55');
+  z.fillStyle = '#7cc55f'; z.fillRect(0, weit + 6, B, H);
+  z.save(); z.translate(0, boden + 6); z.scale(k, k); parkplatz(z); z.restore();
+  z.save(); z.translate(B, boden + 6); z.scale(k, k); skatepark(z); z.restore();
+  for (const [x, y, g] of B > 700 ? [[.34, -6, .8], [.63, -8, .7], [.41, 2, .6]] : [[.5, -4, .7]]) baum(z, B * x, boden + y, g);
+  // Vorne: Bäume am Rand, Wiese und Zaun. Alles, was hochfliegt, kommt dahinter hervor.
+  [vorne, z] = ebene(d);
+  const oben = H - ZAUN;
+  if (B > 700) { baum(z, 30, oben + 60, 1.7); baum(z, B - 26, oben + 60, 1.55); }
+  z.fillStyle = '#4f9a3f'; z.fillRect(0, H - 52, B, 52);
+  for (const y of [oben + 26, oben + 74]) { z.fillStyle = '#7a4f2b'; z.fillRect(0, y, B, 13); z.fillStyle = '#93633a'; z.fillRect(0, y, B, 5); }
+  const n = Math.round(B / 31), l = B / n;
+  for (let i = 0; i < n; i++) { const x = i * l + 1.5, b = l - 3, y = oben + (i * 13) % 5; form(z, '#5f3c20', [x, H - 30], [x, y + 12], [x + b / 2, y - 1], [x + b, y + 12], [x + b, H - 30]); form(z, i % 3 ? '#b9824e' : '#ad7743', [x + 2, H - 30], [x + 2, y + 13], [x + b / 2, y + 2], [x + b - 2, y + 13], [x + b - 2, H - 30]); punkt(z, x + b / 2, oben + 32, 1.800, '#4b2f19'); punkt(z, x + b / 2, oben + 80, 1.800, '#4b2f19'); z.fillStyle = 'rgb(95 60 32 / .35)'; z.fillRect(x + b * .32, y + 22 + (i * 17) % 30, 1.500, 30); }
+  for (let x = 0, i = 0; x < B; x += 7, i++) form(z, ['#4f9a3f', '#5fae4b', '#448a37'][i % 3], [x - 5, H - 14], [x + (i % 3) - 1, H - 34 - (i * 7) % 15], [x + 6, H - 14]);
+  z.fillStyle = '#4f9a3f'; z.fillRect(0, H - 20, B, 20);
+  for (let i = 0; i < B / 60; i++) { const x = (i * 97 + 25) % B, y = H - 12 - (i * 5) % 14; for (let q = 0; q < 5; q++) punkt(z, x + Math.cos(q * 1.257) * 3.200, y + Math.sin(q * 1.257) * 3.200, 2.200, i % 2 ? '#fff' : '#ffe04a'); punkt(z, x, y, 1.800, i % 2 ? '#ffd23f' : '#d8432b'); }
+}
+
+// ---- Deine Pistole unten in der Mitte. Sie zeigt dorthin, wo du zielst. ----
+const griff = () => [B / 2, H - 16];
+function muendung() { const [x, y] = griff(), w = Math.atan2(ziel.x - x, y - ziel.y); return [x + Math.sin(w) * 92, y - Math.cos(w) * 92]; }
+function zeichnePistole() {
+  const [x, y] = griff(), farbe = schnell > 0 ? '#ff6a3d' : rollen > SCHUSS ? '#35b6ff' : '#f0ff00', tief = laedt > 0 ? Math.sin(Math.min(1, laedt / LADEZEIT) * Math.PI) * 50 : 0;
+  g.save(); g.translate(x, y + tief); g.rotate(Math.max(-1.35, Math.min(1.35, Math.atan2(ziel.x - x, y - ziel.y)))); g.translate(0, rueck * 90);
+  const kasten = (a, b, w, h, f) => { g.fillStyle = '#000'; g.fillRect(a - 4, b - 4, w + 8, h + 8); g.fillStyle = f; g.fillRect(a, b, w, h); };
+  kasten(-9, -88, 18, 50, '#c9d1d6'); kasten(-17, -52, 34, 66, farbe); kasten(-4, -44, 8, 26, '#fff');
+  for (const a of [-23, 23]) { kreis(a, -36, 11, '#000'); kreis(a, -36, 7, '#fff'); kreis(a, -36, 2.500, '#000'); }
+  kasten(-3, -100, 6, 9, '#c42c00');
+  g.restore();
+}
+
+// ---- Spiel ----
+const level = () => 1 + Math.floor(vorbei / STUFE);
+const drin = () => Object.keys(TEILE).filter((k) => k !== 'gold' && k !== 'vogel' && TEILE[k].punkte && vorbei >= TEILE[k].ab);
+function wirf(art) {
+  const stufe = level(), rand = B > 700 ? 125 : 45, l = drin(), neu = l.filter((k) => vorbei - TEILE[k].ab < 8 && TEILE[k].ab); // frisch dazugekommene öfter zeigen
+  art ??= vorbei > TEILE.gold.ab && Math.random() < .06 ? 'gold' : neu.length && Math.random() < .5 ? neu[0] : l[Math.floor(Math.random() * l.length)];
+  const sorty = art === 'sorty', extra = !TEILE[art].punkte, z = extra ? zufall(.85, 1.1) : zufall(Math.max(.55, .92 - .05 * stufe), 1.1), x = zufall(rand, B - rand), tempo = Math.min(1.8, .95 + .06 * stufe), fall = FALL * tempo * tempo, hoch = zufall(.5, .86) * H, vy = -Math.sqrt(2 * fall * hoch), landet = Math.min(B - rand, Math.max(rand, x + zufall(-.4, .4) * B));
+  teile.push({ art, z, x, y: H + (sorty ? 75 : 50), vx: (landet - x) / (-2 * vy / fall), vy, fall, dreh: extra ? zufall(-.2, .2) : zufall(-.5, .5), vd: extra ? zufall(-.15, .15) : zufall(-2.6, 2.6) });
+  teile.sort((a, b) => a.z - b.z);
+}
+const wert = (t) => Math.round(TEILE[t.art].punkte * (t.z < .7 ? 2 : t.z < .9 ? 1.5 : 1));
+
+function anzeige() {
+  $('punkte').textContent = punkte;
+  $('zeit').textContent = `Level ${level()}`;
+  $('rollen').hidden = schnell > 0 || rollen > SCHUSS; $('waffe').hidden = !$('rollen').hidden;
+  $('waffe').textContent = schnell > 0 ? `Schnelle Pistole: ${Math.ceil(schnell)} s` : `Großes Magazin: ${rollen}`;
+  [...$('rollen').children].forEach((e, i) => e.classList.toggle('weg', i >= rollen)); $('rollen').setAttribute('aria-label', `${rollen} Schuss`);
+  if (!$('leben').firstChild) $('leben').innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 21C5 15.500 2 12 2 8a5.200 5.200 0 0 1 10-2 5.200 5.200 0 0 1 10 2c0 4-3 7.500-10 13z"/></svg>'.repeat(HERZEN);
+  [...$('leben').children].forEach((e, i) => { e.classList.toggle('weg', i >= leben); e.style.display = i < Math.max(LEBEN, leben) ? '' : 'none'; }); $('leben').setAttribute('aria-label', `${leben} Leben`);
+  $('laden').textContent = laedt > 0 ? 'Lädt …' : 'Nachladen'; $('laden').classList.toggle('dran', laeuft && !rollen && !schnell && !(laedt > 0));
+}
+function nachladen() { if (!laeuft || laedt > 0 || rollen >= SCHUSS || schnell) return; laedt = LADEZEIT; piep(180, 420, .16, 'triangle'); anzeige(); }
+
+// Schmal und hoch wie die Figur, ohne Zugabe für den Finger. Wer knapp danebenschießt, soll kein Leben verlieren.
+function trifftSorty(t, x, y) {
+  const a = x - t.x, b = y - t.y, c = Math.cos(-t.dreh), s = Math.sin(-t.dreh);
+  return Math.abs(a * c - b * s) < 25 * t.z && Math.abs(a * s + b * c) < 62 * t.z;
+}
+const schrift = (x, y, text, mehr) => texte.push({ x: Math.min(B - 150, Math.max(150, x)), y, t: 1.4, text, ...mehr });
+function wenigerLeben(x, y, text) {
+  leben--; if (!ruhig) wackeln = .3; rot = .35;
+  schrift(x, y, text, { rot: true }); piep(300, 60, .45, 'sawtooth', .12); if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(120);
+  if (leben <= 0) ende(); else anzeige();
+}
+function bekomme(art, x, y) {
+  let text;
+  if (art === 'herz' && leben < HERZEN) { leben++; text = '+1 Leben'; }
+  else if (art === 'schnell') { schnell = SCHNELL; laedt = 0; text = 'Gedrückt halten!'; }
+  else if (art === 'gross') { magazin = rollen = GROSS; laedt = 0; text = `${GROSS} Schuss!`; }
+  else if (art === 'lupe') { lupe = LUPE; text = 'Zeitlupe!'; }
+  else { punkte += 50; text = '+50'; }
+  schrift(x, y, text); piep(440, 1320, .3, 'triangle', .12); anzeige();
+}
+function ueberraschung(x, y) {
+  const l = ['schnell', 'gross', 'lupe', 'punkte', 'herz', ...(leben < LEBEN ? ['herz'] : [])];
+  bekomme(l[Math.floor(Math.random() * l.length)], x, y - 46);
+}
+function schuss(x, y, finger) {
+  if (!laeuft || (laedt > 0 && !schnell)) return;
+  if (!schnell) { if (!rollen) { nachladen(); return; } rollen--; }
+  naechsterSchuss = .11; schuesse++; ziel = { x, y }; rueck = .14; const [mx, my] = muendung(); blitz = { x, y, mx, my, t: .12 }; piep(520, 90, .12);
+  // Vorne liegende Teile zuerst. Mit dem Finger darf man etwas danebenliegen.
+  // Hinter dem Zaun ist alles sicher.
+  if (y < H - ZAUN + 8) for (let i = teile.length - 1; i >= 0; i--) {
+    const t = teile[i];
+    if (t.art === 'sorty' ? !trifftSorty(t, x, y) : Math.hypot(t.x - x, t.y - y) > TEILE[t.art].r * t.z + (finger ? 16 : 5)) continue;
+    if (t.art === 'sorty') {
+      teile.splice(i, 1); wenigerLeben(t.x, t.y, '−1 Leben'); if (!laeuft) return;
+      break;
+    }
+    if (!TEILE[t.art].punkte) {
+      teile.splice(i, 1); treffer++; bekomme(t.art, t.x, t.y);
+      break;
+    }
+    if (t.art === 'vogel') eier.push({ x: Math.min(B - 40, Math.max(40, t.x)), y: t.y + 14, vy: 0 });
+    const p = wert(t); punkte += p; treffer++; teile.splice(i, 1);
+    texte.push({ x: t.x, y: t.y, t: .9, text: `+${p}`, gold: t.art === 'gold' });
+    for (let n = 0; n < 12; n++) splitter.push({ x: t.x, y: t.y, vx: zufall(-230, 230), vy: zufall(-260, 120), t: zufall(.35, .8), r: zufall(2, 6) * t.z, f: (t.art === 'vogel' ? ['#fff', '#a45ee0', '#7a3fb0'] : ['#fff', '#f0ff00', '#ff6a3d'])[n % 3] });
+    if (!ruhig) wackeln = .12;
+    piep(t.art === 'gold' ? 660 : 330, t.art === 'gold' ? 1500 : 880, t.art === 'gold' ? .35 : .14, 'triangle', .12);
+    break;
+  }
+  anzeige();
+}
+
+function schritt(echt) {
+  const dt = lupe > 0 ? echt * .45 : echt; // Zeitlupe
+  lupe = Math.max(0, lupe - echt); schonung = Math.max(0, schonung - echt);
+  if (laeuft) {
+    const alt = level(); vorbei += dt;
+    if (level() > alt) { texte.push({ x: B / 2, y: H * .3, t: 1.6, text: `Level ${level()}`, gold: true }); piep(500, 1000, .25, 'triangle'); }
+    if (laedt > 0 && (laedt -= echt) <= 0) { laedt = 0; rollen = magazin = SCHUSS; piep(600, 700, .06, 'triangle'); }
+    if ((naechstes -= dt) <= 0) { wirf(); const n = level(); if (n > 3 && Math.random() < Math.min(.6, .1 * (n - 3))) wirf(); naechstes = zufall(.85, 1.15) * Math.max(.6, 2.3 * .87 ** (n - 1)); }
+    if (vorbei > TEILE.sorty.ab && (sortyIn -= dt) <= 0) { wirf('sorty'); sortyIn = zufall(6, 10) * Math.max(.55, 1.05 - .05 * level()); }
+    if (vorbei > TEILE.herz.ab && (herzIn -= dt) <= 0) { wirf('herz'); herzIn = leben < LEBEN ? zufall(16, 24) : zufall(28, 38); }
+    if (vorbei > TEILE.schnell.ab && (waffeIn -= dt) <= 0) { wirf(Math.random() < .5 ? 'schnell' : 'gross'); waffeIn = zufall(20, 30); }
+    if (vorbei > TEILE.vogel.ab && (vogelIn -= dt) <= 0) { const y = zufall(.12, .42) * H; teile.push({ art: 'vogel', z: zufall(.8, 1.1), x: -50, y, hoehe: y, vx: zufall(105, 150) * Math.min(1.7, .95 + .05 * level()), vy: 0, fall: 0, dreh: 0, vd: 0 }); vogelIn = zufall(11, 17); }
+    if (schnell > 0) {
+      schnell = Math.max(0, schnell - echt);
+      if (halten && (naechsterSchuss -= echt) <= 0) schuss(halten.x, halten.y, halten.finger);
+    }
+  }
+  for (const t of teile) { t.vy += t.fall * dt; t.x += t.vx * dt; t.y += t.vy * dt; t.dreh += t.vd * dt; if (t.art === 'vogel') { t.alter = (t.alter || 0) + dt; t.y = t.hoehe + Math.sin(t.alter * 2.5) * 16; } }
+  const weg = teile.filter((t) => t.art === 'vogel' ? t.x > B + 60 : t.vy > 0 && t.y > H - ZAUN + 55);
+  if (weg.length) {
+    teile = teile.filter((t) => !weg.includes(t));
+    // Nur die Skate-Teile muss man erwischen. Fallen zwei fast zugleich, kostet das nur ein Leben.
+    const verpasst = laeuft && !schonung && weg.find((t) => TEILE[t.art].punkte && t.art !== 'vogel' && t.art !== 'gold');
+    if (verpasst) { schonung = 1; wenigerLeben(verpasst.x, H - ZAUN - 30, 'Verpasst! −1 Leben'); }
+  }
+  for (const e of eier) {
+    if (e.t !== undefined) { e.t -= dt; continue; }
+    e.vy += 420 * dt; e.y += e.vy * dt;
+    if (e.y >= H - 34) { e.y = H - 34; e.t = 1.6; if (laeuft) ueberraschung(e.x, e.y); }
+  } eier = eier.filter((e) => e.t === undefined || e.t > 0);
+  for (const s of splitter) { s.vy += 500 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.t -= dt; } splitter = splitter.filter((s) => s.t > 0);
+  for (const t of texte) { t.y -= 45 * dt; t.t -= dt; } texte = texte.filter((t) => t.t > 0);
+  if (blitz && (blitz.t -= dt) <= 0) blitz = null;
+  wackeln = Math.max(0, wackeln - dt); rot = Math.max(0, rot - dt); rueck = Math.max(0, rueck - dt);
+}
+function zeichne() {
+  if (!grund) return;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(grund, 0, 0);
+  const s = c.width / B, basis = () => g.setTransform(s, 0, 0, s, wackeln ? zufall(-3, 3) * s : 0, wackeln ? zufall(-3, 3) * s : 0); basis();
+  for (const t of teile) { g.save(); g.translate(t.x, t.y); g.rotate(t.dreh); g.scale(t.z, t.z); MALE[t.art](t); g.restore(); }
+  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(vorne, 0, 0); basis();
+  for (const e of eier) { g.save(); g.translate(e.x, e.y); ei(e.t !== undefined); g.restore(); }
+  for (const p of splitter) kreis(p.x, p.y, p.r, p.f);
+  if (blitz) { // die Rolle fliegt von der Mündung zum Ziel
+    const a = 1 - blitz.t / .12, x = blitz.mx + (blitz.x - blitz.mx) * a, y = blitz.my + (blitz.y - blitz.my) * a;
+    g.globalAlpha = 1 - a; kreis(blitz.mx, blitz.my, 18, '#fff'); kreis(blitz.x, blitz.y, 14, '#fff'); g.globalAlpha = 1;
+    strich(4, 'rgb(255 255 255 / .6)', [blitz.mx + (x - blitz.mx) * .6, blitz.my + (y - blitz.my) * .6], [x, y]); kreis(x, y, 8, '#000'); kreis(x, y, 5, '#f0ff00');
+  }
+  zeichnePistole();
+  if (rot) { g.globalAlpha = rot; g.fillStyle = '#c42c00'; g.fillRect(-20, -20, B + 40, H + 40); g.globalAlpha = 1; }
+  g.textAlign = 'center'; g.lineJoin = 'round';
+  for (const t of texte) { g.globalAlpha = Math.min(1, t.t * 2); g.font = `900 ${t.gold ? 40 : 26}px "Arial Black", Arial, sans-serif`; g.lineWidth = 6; g.strokeStyle = '#000'; g.strokeText(t.text, t.x, t.y); g.fillStyle = t.rot ? '#ff8a66' : '#f0ff00'; g.fillText(t.text, t.x, t.y); g.globalAlpha = 1; }
+  if (laeuft && !rollen && !schnell && !(laedt > 0)) { g.font = '900 30px "Arial Black", Arial, sans-serif'; g.lineWidth = 7; g.strokeStyle = '#000'; g.strokeText('Nachladen!', B / 2, H / 2); g.fillStyle = '#fff'; g.fillText('Nachladen!', B / 2, H / 2); }
+}
+function lauf(t) {
+  if (!laeuft && !splitter.length && !texte.length) { zuletzt = 0; zeichne(); return; }
+  schritt(Math.min(.05, zuletzt ? (t - zuletzt) / 1000 : 0)); zuletzt = t; zeichne(); if (laeuft) anzeige();
+  requestAnimationFrame(lauf);
+}
+function los() {
+  vorbei = punkte = schuesse = treffer = laedt = 0; naechstes = .3; sortyIn = 0; herzIn = zufall(4, 10); waffeIn = zufall(4, 10); vogelIn = zufall(0, 3); lupe = schonung = rot = wackeln = rueck = 0; blitz = null; eier = []; schnell = 0; halten = null; leben = LEBEN; rollen = magazin = SCHUSS; teile = []; splitter = []; texte = []; laeuft = true; zuletzt = 0;
+  $('tafel').hidden = true; anzeige(); piep(300, 600, .2, 'triangle'); requestAnimationFrame(lauf);
+}
+function ende() {
+  laeuft = false; teile = []; eier = []; blitz = null; lupe = 0;
+  const alt = Number(lies('rekord')) || 0, neu = punkte > alt; if (neu) merke('rekord', punkte);
+  $('titel').innerHTML = '<em></em> Punkte'; $('titel').firstChild.textContent = punkte;
+  $('text').textContent = `Du bist bis Level ${level()} gekommen. ${neu ? 'Neuer Rekord!' : `Dein Rekord: ${alt}.`} ${treffer} Teile getroffen${schuesse ? `, ${Math.round(100 * treffer / schuesse)} % der Schüsse saßen` : ''}.`;
+  $('los').textContent = 'Noch mal'; $('tafel').hidden = false; anzeige();
+  // Wer gerade noch schießt, soll nicht aus Versehen neu starten.
+  $('los').disabled = true; setTimeout(() => { $('los').disabled = false; $('los').focus(); }, 700);
+}
+
+const ort = (e) => { const r = c.getBoundingClientRect(); return { id: e.pointerId, x: (e.clientX - r.left) / mass, y: (e.clientY - r.top) / mass, finger: e.pointerType !== 'mouse' }; };
+c.addEventListener('pointerdown', (e) => { if (e.button) return; e.preventDefault(); halten = ort(e); schuss(halten.x, halten.y, halten.finger); });
+addEventListener('pointermove', (e) => { if (laeuft) { const o = ort(e); ziel = { x: o.x, y: Math.min(o.y, H - 60) }; } if (halten?.id === e.pointerId) halten = ort(e); });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => { if (halten?.id === e.pointerId) halten = null; });
+addEventListener('blur', () => { halten = null; });
+c.addEventListener('contextmenu', (e) => { e.preventDefault(); nachladen(); });
+addEventListener('keydown', (e) => { if (laeuft && (e.code === 'Space' || e.key.toLowerCase() === 'r') && !e.metaKey && !e.ctrlKey) { e.preventDefault(); if (!e.repeat) nachladen(); } });
+$('laden').addEventListener('click', nachladen); $('los').addEventListener('click', los);
+$('ton').addEventListener('click', () => { ton = !ton; merke('ton', ton ? 'an' : 'aus'); zeigeTon(); });
+new ResizeObserver(() => { male(); if (!laeuft) ziel = { x: B / 2, y: 0 }; zeichne(); }).observe(c);
+document.addEventListener('visibilitychange', () => { zuletzt = 0; }); // im Hintergrund steht das Spiel still
+$('werte').replaceChildren(...Object.values(TEILE).filter((t) => t.punkte).map((t) => { const l = document.createElement('li'), b = document.createElement('b'); b.textContent = t.punkte; l.append(`${t.name} `, b); return l; }));
+if (lies('rekord')) $('text').textContent += ` Dein Rekord: ${Number(lies('rekord'))}.`;
+$('rollen').replaceChildren(...Array.from({ length: SCHUSS }, () => document.createElement('i')));
+zeigeTon(); anzeige(); male(); zeichne();
+</script>
+</body>
+</html>

@@ -1,4 +1,14 @@
-# Asphalt Flucht online stellen
+# Sortys Spiele online
+
+Die Startseite <https://sortelba.github.io/sortys-spiele/> zeigt alle Spiele als Kacheln:
+
+- `index.html`: die Übersicht, Symbole liegen in `bilder/`
+- `asphalt-flucht/`: Asphalt Flucht
+- `the-last-camp/`: The Last Camp als fertiger Build. Nicht hier ändern, der Quelltext liegt im Ordner „The Last Camp“.
+
+The Last Camp aktualisieren: im Ordner „The Last Camp“ `npm run build` ausführen, dann den Inhalt von `the-last-camp/` hier durch den Inhalt von `dist/` ersetzen, committen und pushen.
+
+# Asphalt Flucht einrichten
 
 Damit läuft das Spiel auf einer eigenen Website, und alle, die den Link haben, landen in derselben Bestenliste. Beides ist kostenlos.
 
@@ -17,7 +27,7 @@ Damit läuft das Spiel auf einer eigenen Website, und alle, die den Link haben, 
 
    Wichtig: **Nicht** den `service_role`- oder `secret`-Key nehmen. Der darf niemals auf eine Website.
 
-6. Die beiden Werte in `index.html` oben im Script eintragen:
+6. Die beiden Werte in `asphalt-flucht/index.html` oben im Script eintragen:
 
    ```js
    const ONLINE = {
@@ -31,23 +41,23 @@ Damit läuft das Spiel auf einer eigenen Website, und alle, die den Link haben, 
 ## 2. Auf GitHub Pages veröffentlichen
 
 1. Auf <https://github.com/new> ein neues Repository anlegen:
-   - Name: `AsphaltEscape`
+   - Name: `sortys-spiele`
    - **Public**
    - **Kein** README, keine .gitignore, keine Lizenz (ganz leer lassen)
 2. Claude lädt die Dateien hoch (oder selbst im Ordner `asphalt-flucht`):
 
    ```bash
    git init
-   git add index.html supabase-setup.sql ANLEITUNG.md
+   git add .
    git commit -m "Asphalt Flucht"
    git branch -M main
-   git remote add origin https://github.com/Sortelba/AsphaltEscape.git
+   git remote add origin https://github.com/Sortelba/sortys-spiele.git
    git push -u origin main
    ```
 
 3. Im Repository auf **Settings → Pages**: bei „Source“ **Deploy from a branch** wählen, Branch **main** und Ordner **/(root)**, dann **Save**.
 4. Nach 1–2 Minuten ist das Spiel erreichbar unter:
-   **<https://sortelba.github.io/AsphaltEscape/>**
+   **<https://sortelba.github.io/sortys-spiele/>**
 
 Diesen Link kannst du an deine Freunde schicken. Niemand braucht ein Konto.
 
